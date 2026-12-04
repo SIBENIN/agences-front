@@ -23,7 +23,7 @@ export function Status({ status }) {
   );
 }
 
-export function Field({ label, error, span2, required, className = '', children }) {
+export function Field({ label, error, hint, span2, required, className = '', children }) {
   return (
     <label className={'form-field' + (span2 ? ' span-2' : '') + (className ? ' ' + className : '')}>
       <span className="form-field__label">
@@ -32,6 +32,7 @@ export function Field({ label, error, span2, required, className = '', children 
         {required ? <span className="form-field__required" aria-hidden="true"> *</span> : null}
       </span>
       {children}
+      {hint && !error ? <span className="field-hint">{hint}</span> : null}
       {/* `alert` : l'erreur naît d'une validation, pas d'une frappe — sans
           elle, un lecteur d'écran laisse repartir vers le champ suivant sans
           rien dire. Le message est dans le <label>, donc rattaché au champ. */}

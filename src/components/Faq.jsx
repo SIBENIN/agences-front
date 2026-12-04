@@ -1,5 +1,6 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { INSTITUTION } from '../lib/institution.js';
+import { useReferentiels } from '../context/ReferentielsContext.jsx';
 
 /**
  * Les questions fréquentes du dispositif, et l'accordéon qui les présente.
@@ -42,7 +43,7 @@ export const QUESTIONS_FREQUENTES = [
   },
   {
     id: 'npi',
-    question: 'Pourquoi mon NPI est-il demandé ?',
+    question: 'Pourquoi le NPI du représentant légal est-il demandé ?',
     reponseTexte:
       'L’identité du représentant légal est vérifiée auprès du Registre national des personnes physiques (ANIP) à partir de son NPI. Un code de confirmation est envoyé par SMS au numéro rattaché à ce NPI. Si le gérant de l’agence est une autre personne, son identité est vérifiée de la même façon, à partir de son propre NPI.',
     reponse: <p>{'L’identité du représentant légal est vérifiée auprès du Registre national des personnes physiques (ANIP) à partir de son NPI. Un code de confirmation est envoyé par SMS au numéro rattaché à ce NPI. Si le gérant de l’agence est une autre personne, son identité est vérifiée de la même façon, à partir de son propre NPI.'}</p>
@@ -51,16 +52,11 @@ export const QUESTIONS_FREQUENTES = [
     id: 'pieces',
     question: 'Quelles pièces dois-je fournir ?',
     reponseTexte:
-      'Note descriptive de l’organisation de l’agence, plan de recrutement, attestation de non-faillite, statuts de la société (sauf au régime A), CV et attestations d’expérience du gérant. Vous n’avez à fournir ni la pièce d’identité du gérant (son identité est vérifiée auprès de l’ANIP), ni l’extrait RCCM (le numéro saisi est vérifié auprès de l’APIEX), ni le casier judiciaire du gérant (consulté auprès du Ministère de la Justice). Formats acceptés : PDF, JPG, PNG ou WEBP, 5 Mo maximum par fichier.',
-    reponse: <p>{'Note descriptive de l’organisation de l’agence, plan de recrutement, attestation de non-faillite, statuts de la société (sauf au régime A), CV et attestations d’expérience du gérant. Vous n’avez à fournir ni la pièce d’identité du gérant (son identité est vérifiée auprès de l’ANIP), ni l’extrait RCCM (le numéro saisi est vérifié auprès de l’APIEX), ni le casier judiciaire du gérant (consulté auprès du Ministère de la Justice). Formats acceptés : PDF, JPG, PNG ou WEBP, 5 Mo maximum par fichier.'}</p>
+      'Note descriptive de l’organisation de l’agence, plan de recrutement, attestation de non-faillite, statuts de la société (sauf au régime A), CV et attestations d’expérience du gérant. Vous n’avez à fournir ni la pièce d’identité du gérant (son identité est vérifiée auprès de l’ANIP), ni l’extrait RCCM (le numéro saisi est vérifié auprès de l’APIEX), ni les casiers judiciaires (consultés auprès du Ministère de la Justice). Formats acceptés : PDF, JPG, PNG ou WEBP, 5 Mo maximum par fichier.',
+    reponse: <p>{'Note descriptive de l’organisation de l’agence, plan de recrutement, attestation de non-faillite, statuts de la société (sauf au régime A), CV et attestations d’expérience du gérant. Vous n’avez à fournir ni la pièce d’identité du gérant (son identité est vérifiée auprès de l’ANIP), ni l’extrait RCCM (le numéro saisi est vérifié auprès de l’APIEX), ni les casiers judiciaires (consultés auprès du Ministère de la Justice). Formats acceptés : PDF, JPG, PNG ou WEBP, 5 Mo maximum par fichier.'}</p>
   },
-  {
-    id: 'frais',
-    question: 'Combien coûte la demande ?',
-    reponseTexte:
-      'Les frais de dossier sont de 100 000 FCFA, réglés en ligne au récapitulatif (Mobile Money ou carte bancaire). Si le Ministère de la Justice ne détient aucun casier judiciaire en cours de validité au nom du gérant, 1 900 FCFA s’ajoutent pour le faire établir.',
-    reponse: <p>{'Les frais de dossier sont de 100 000 FCFA, réglés en ligne au récapitulatif (Mobile Money ou carte bancaire). Si le Ministère de la Justice ne détient aucun casier judiciaire en cours de validité au nom du gérant, 1 900 FCFA s’ajoutent pour le faire établir.'}</p>
-  },
+  // Réponse construite avec les tarifs réglés au backoffice (cf. questionFrais).
+  { id: 'frais', question: 'Combien coûte la demande ?' },
   {
     id: 'apres-depot',
     question: 'Que se passe-t-il après le dépôt ?',
@@ -103,14 +99,14 @@ export const QUESTIONS_FREQUENTES = [
  * d'accueil. Le script est retiré au démontage — sans quoi il resterait
  * attaché au document en revenant à l'accueil, qui n'est pas une FAQ.
  */
-function useDonneesStructurees() {
+function useDonneesStructurees(questions) {
   useEffect(() => {
     const script = document.createElement('script');
     script.type = 'application/ld+json';
     script.textContent = JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      mainEntity: QUESTIONS_FREQUENTES.map(({ question, reponseTexte }) => ({
+      mainEntity: questions.map(({ question, reponseTexte }) => ({
         '@type': 'Question',
         name: question,
         acceptedAnswer: { '@type': 'Answer', text: reponseTexte }
@@ -119,7 +115,18 @@ function useDonneesStructurees() {
     document.head.appendChild(script);
 
     return () => script.remove();
-  }, []);
+  }, [questions]);
+}
+
+const fcfa = (n) => new Intl.NumberFormat('fr-FR').format(Number(n) || 0) + ' FCFA';
+
+/** Les frais, tels que réglés au backoffice (paramètres du recensement). */
+function questionFrais({ fraisDossier, tarifCasier }) {
+  const texte = `Les frais de dossier sont de ${fcfa(fraisDossier)}, réglés en ligne au récapitulatif (Mobile Money ou carte bancaire). `
+    + `Si le Ministère de la Justice ne détient aucun casier judiciaire en cours de validité, ${fcfa(tarifCasier)} s’ajoutent pour le faire établir, `
+    + 'par personne : pour le représentant légal et, si le gérant est une autre personne, pour le gérant aussi.';
+
+  return { id: 'frais', question: 'Combien coûte la demande ?', reponseTexte: texte, reponse: <p>{texte}</p> };
 }
 
 /**
@@ -176,7 +183,12 @@ function Question({ entree, ouverte, onBascule }) {
  */
 export default function Faq() {
   const [ouverte, setOuverte] = useState(null);
-  useDonneesStructurees();
+  const { parametres } = useReferentiels();
+  const questions = useMemo(
+    () => QUESTIONS_FREQUENTES.map((q) => (q.id === 'frais' ? questionFrais(parametres) : q)),
+    [parametres]
+  );
+  useDonneesStructurees(questions);
 
   // Recliquer sur la question ouverte la referme : sans cela, une fois la
   // première ouverte, la liste ne peut plus revenir à son état de départ.
@@ -190,7 +202,7 @@ export default function Faq() {
       </p>
 
       <ul className="faq__liste">
-        {QUESTIONS_FREQUENTES.map((entree) => (
+        {questions.map((entree) => (
           <Question
             key={entree.id}
             entree={entree}

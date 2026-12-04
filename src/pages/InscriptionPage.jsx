@@ -61,6 +61,9 @@ function emptyData(nbEngagements = 2) {
     // l'identifiant de l'entreprise retrouvée (vide : RCCM inconnu de
     // l'APIEX ou service indisponible, la raison sociale est alors saisie).
     entrepriseApiex: '',
+    // Année de création reprise de l'APIEX : l'année de démarrage n'est
+    // alors plus modifiable.
+    anneeApiex: '',
     raisonSociale: '', rccm: '', ifu: '', nomCommercial: '', telAgence: '', anneeDemarrage: '',
     categorie: '', regime: '', regimeAutre: '',
     // Implantation
@@ -345,7 +348,7 @@ export default function InscriptionPage() {
   async function npiLookup() {
     const npi = data.npi.trim();
     if (!/^\d{10}$/.test(npi)) {
-      setNpiStatus({ kind: 'error', text: 'Le NPI doit comporter exactement 10 chiffres.' });
+      setNpiStatus({ kind: 'error', text: 'Le NPI du représentant légal doit comporter exactement 10 chiffres.' });
       return;
     }
     setNpiPhase('loading');
@@ -424,7 +427,11 @@ export default function InscriptionPage() {
   function oublierEntreprises() {
     setApiex(APIEX_VIDE);
     if (data.entrepriseApiex) {
-      patch({ entrepriseApiex: '', raisonSociale: '', ifu: '' });
+      patch({
+      entrepriseApiex: '', raisonSociale: '', ifu: '', anneeApiex: '',
+      // L'année venait de l'APIEX : elle redevient à choisir.
+      ...(data.anneeApiex ? { anneeDemarrage: '' } : {})
+    });
       setIfuVerifie('');
       setIfuStatus(null);
     }
@@ -563,13 +570,43 @@ export default function InscriptionPage() {
   // --- APIEX : entreprise retrouvée par son RCCM ----------------------------
 
   /** Reprend dans le formulaire les informations de l'entreprise retrouvée. */
+  /** Département et commune correspondant à une ville de l'APIEX (« Cotonou »). */
+  function lieuDeLaVille(ville) {
+    const cle = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!cle(ville)) return null;
+    for (const [departement, communes] of Object.entries(communesParDepartement)) {
+      const commune = communes.find((c) => cle(c) === cle(ville));
+      if (commune) return { departement, commune };
+    }
+    return null;
+  }
+
+  /**
+   * Préremplit l'agence et son implantation avec la fiche de l'APIEX. Tout
+   * reste modifiable, sauf l'année (création au RCCM) ; ce que le demandeur
+   * a déjà saisi n'est pas écrasé.
+   *
+   * Commune : un quartier qui porte le nom d'une commune (« Sèmè-Kpodji »),
+   * sinon la ville de l'APIEX (à défaut, celle du greffe du RCCM). Le
+   * département en découle. L'arrondissement reste à saisir.
+   */
   function appliquerEntreprise(entreprise) {
+    const lieu = !data.commune ? (lieuDeLaVille(entreprise.quartier) || lieuDeLaVille(entreprise.ville)) : null;
     patch({
       entrepriseApiex: entreprise.id,
       raisonSociale: entreprise.raisonSociale,
       rccm: entreprise.rccm,
       ifu: entreprise.ifu || '',
-      nomCommercial: data.nomCommercial || entreprise.nomCommercial || ''
+      // L'APIEX ne donne le nom commercial que dans sa fiche détaillée : à
+      // défaut, la raison sociale le propose.
+      nomCommercial: data.nomCommercial || entreprise.nomCommercial || entreprise.raisonSociale || '',
+      telAgence: data.telAgence || entreprise.telephone || '',
+      anneeApiex: entreprise.anneeCreation ? String(entreprise.anneeCreation) : '',
+      anneeDemarrage: entreprise.anneeCreation ? String(entreprise.anneeCreation) : data.anneeDemarrage,
+      quartier: data.quartier || entreprise.quartier || '',
+      lotReference: data.lotReference || entreprise.lotReference || '',
+      carreMaison: data.carreMaison || entreprise.carreMaison || '',
+      ...(lieu || {})
     });
     // Un IFU fourni par l'APIEX n'a pas à être revérifié à la DGI.
     setIfuVerifie(entreprise.ifu || '');
@@ -579,7 +616,11 @@ export default function InscriptionPage() {
   /** L'entreprise retrouvée ne vaut plus (autre RCCM) : ses données repartent. */
   function oublierEntrepriseRetrouvee() {
     if (!data.entrepriseApiex) return;
-    patch({ entrepriseApiex: '', raisonSociale: '', ifu: '' });
+    patch({
+      entrepriseApiex: '', raisonSociale: '', ifu: '', anneeApiex: '',
+      // L'année venait de l'APIEX : elle redevient à choisir.
+      ...(data.anneeApiex ? { anneeDemarrage: '' } : {})
+    });
     setIfuVerifie('');
     setIfuStatus(null);
   }
@@ -685,10 +726,22 @@ export default function InscriptionPage() {
 
   // --- Casier judiciaire et frais ---------------------------------------------
 
+  /** « du représentant légal (Prénom NOM) », « du gérant (…) ». */
+  function titulaireCasier(role) {
+    if (role === 'representant') {
+      return `du représentant légal${data.nom ? ` (${data.prenom} ${data.nom})` : ''}`;
+    }
+    if (data.gerantEstRepresentant === 'non') {
+      return `du gérant${data.gerantNom ? ` (${data.gerantPrenom} ${data.gerantNom})` : ''}`;
+    }
+    return 'du représentant légal, gérant de l’agence';
+  }
+
   /**
-   * Le CNCJ détient-il un casier valide pour le gérant ? La réponse décide
-   * des frais : dossier seul, ou dossier + établissement du casier. L'API
-   * rend aussi un paiement déjà réglé (reprise du formulaire).
+   * Le CNCJ détient-il un casier valide pour le gérant et, s'il est une
+   * autre personne, pour le représentant légal ? Chaque casier manquant
+   * ajoute son tarif aux frais de dossier. L'API rend aussi un paiement déjà
+   * réglé (reprise du formulaire).
    */
   async function chargerCasier(force = false) {
     if (!data.npiVerification) {
@@ -704,7 +757,7 @@ export default function InscriptionPage() {
     setCasier({ phase: 'loading' });
     try {
       const resultat = await api.casierVerify(data.npi.trim(), data.npiVerification, gerantPourCasier(), force);
-      setCasier({ phase: 'done', ...resultat.casier });
+      setCasier({ phase: 'done', ...resultat.casier, liste: resultat.casiers || [] });
       setMontants(resultat.montants);
       if (resultat.paiement) setPaiement(resultat.paiement);
     } catch (err) {
@@ -739,7 +792,14 @@ export default function InscriptionPage() {
       if (resultat.paiementStatut === 'confirme') {
         setTransactionEnCours(null);
         setPaiement(resultat.paiement);
-        if (resultat.casier) setCasier((c) => ({ ...c, ...resultat.casier, phase: 'done' }));
+        if (resultat.casier) {
+          setCasier((c) => ({
+            ...c,
+            ...resultat.casier,
+            phase: 'done',
+            liste: (c.liste || []).map((p) => (resultat.casiers?.[p.npi] ? { ...p, ...resultat.casiers[p.npi] } : p)),
+          }));
+        }
         setPaiementStatus(resultat.message
           ? { kind: 'warning', text: resultat.message }
           : { kind: 'success', text: `✓ Paiement de ${formatMontant(resultat.paiement?.montant)} confirmé (réf. ${resultat.paiement?.reference}).` });
@@ -1103,7 +1163,7 @@ export default function InscriptionPage() {
                 </p>
                 <div className="npi-lookup">
                   <div className="npi-lookup__header">
-                    <span className="npi-lookup__title">Identification via le RNPP (ANIP)</span>
+                    <span className="npi-lookup__title">Identification du représentant légal via le RNPP (ANIP)</span>
                   </div>
                   {npiPhase !== 'otp' && npiPhase !== 'verifying' && (
                     <div className="npi-lookup__row">
@@ -1124,7 +1184,7 @@ export default function InscriptionPage() {
                   )}
                   {(npiPhase === 'otp' || npiPhase === 'verifying') && (
                     <div className="npi-lookup__otp">
-                      <p className="npi-lookup__otp-npi">NPI : {data.npi}</p>
+                      <p className="npi-lookup__otp-npi">NPI du représentant légal : {data.npi}</p>
                       <p className="npi-lookup__hint">{npiStatus?.hint}</p>
                       <div className="npi-lookup__row">
                         <input
@@ -1143,14 +1203,14 @@ export default function InscriptionPage() {
                       </div>
                       <div className="npi-lookup__otp-actions">
                         <button type="button" className="npi-lookup__link" onClick={npiResendOtp}>Renvoyer le code</button>
-                        <button type="button" className="npi-lookup__link" onClick={npiEdit}>Modifier le NPI</button>
+                        <button type="button" className="npi-lookup__link" onClick={npiEdit}>Modifier le NPI du représentant légal</button>
                       </div>
                     </div>
                   )}
                   {npiStatus && npiStatus.kind && <Status status={npiStatus} />}
                   {npiLocked && (
                     <div className="npi-lookup__otp-actions">
-                      <button type="button" className="npi-lookup__link" onClick={npiEdit}>Modifier le NPI</button>
+                      <button type="button" className="npi-lookup__link" onClick={npiEdit}>Modifier le NPI du représentant légal</button>
                     </div>
                   )}
                   {manque('npi') && npiPhase === 'idle' && !npiStatus && (
@@ -1297,7 +1357,7 @@ export default function InscriptionPage() {
                           </div>
                           <div className="npi-lookup__otp-actions">
                             <button type="button" className="npi-lookup__link" onClick={gerantResendOtp}>Renvoyer le code</button>
-                            <button type="button" className="npi-lookup__link" onClick={() => annulerVerificationGerant()}>Modifier le NPI</button>
+                            <button type="button" className="npi-lookup__link" onClick={() => annulerVerificationGerant()}>Modifier le NPI du gérant</button>
                           </div>
                         </div>
                       )}
@@ -1305,7 +1365,7 @@ export default function InscriptionPage() {
                       {errors.gerantNpi && <Status status={{ kind: 'error', text: errors.gerantNpi }} />}
                       {gerantLocked && (
                         <div className="npi-lookup__otp-actions">
-                          <button type="button" className="npi-lookup__link" onClick={() => annulerVerificationGerant()}>Modifier le NPI</button>
+                          <button type="button" className="npi-lookup__link" onClick={() => annulerVerificationGerant()}>Modifier le NPI du gérant</button>
                         </div>
                       )}
                       {manque('gerantNpi') && gerantPhase === 'idle' && !gerantStatus && (
@@ -1414,11 +1474,11 @@ export default function InscriptionPage() {
                   {apiex.phase === 'sans-npi' && (
                     <>
                       <p className="npi-lookup__hint">
-                        {apiex.message || 'Votre NPI doit être vérifié pour rechercher votre entreprise.'}
+                        {apiex.message || 'Le NPI du représentant légal doit être vérifié pour rechercher votre entreprise.'}
                       </p>
                       <div className="npi-lookup__row">
                         <button type="button" className="btn btn-ghost" onClick={reprendreVerificationNpi}>
-                          Reprendre la vérification de mon NPI
+                          Reprendre la vérification du NPI du représentant légal
                         </button>
                       </div>
                     </>
@@ -1452,10 +1512,10 @@ export default function InscriptionPage() {
                         onChange={(e) => patch({ raisonSociale: e.target.value })}
                       />
                     </Field>
-                    <Field label="Nom commercial de l'établissement" required>
+                    <Field label="Nom commercial de l'établissement" required hint={data.entrepriseApiex ? 'Proposé à partir de l’APIEX : modifiable.' : null}>
                       <input value={data.nomCommercial} placeholder="Nom sous lequel l'agence est connue" onChange={(e) => patch({ nomCommercial: e.target.value })} />
                     </Field>
-                    <Field label="Téléphone de l'agence" required error={errors.telAgence}>
+                    <Field label="Téléphone de l'agence" required error={errors.telAgence} hint={data.entrepriseApiex ? 'Repris de l’APIEX : modifiable.' : null}>
                       {/* Indicatif choisi par drapeau (Bénin par défaut) ; la
                           valeur est gardée au format international (+229…). */}
                       <PhoneInput
@@ -1508,9 +1568,20 @@ export default function InscriptionPage() {
                 )}
 
                 <div className="form-grid">
-                  <Field label="Année de démarrage effectif des activités d'organisation de voyage" required>
-                    <select value={data.anneeDemarrage} onChange={(e) => patch({ anneeDemarrage: e.target.value })}>
+                  <Field
+                    label="Année de création de l'entreprise"
+                    required
+                    hint={data.anneeApiex ? 'Année de création enregistrée au RCCM (APIEX) : non modifiable.' : null}
+                  >
+                    <select
+                      value={data.anneeDemarrage}
+                      disabled={!!data.anneeApiex}
+                      onChange={(e) => patch({ anneeDemarrage: e.target.value })}
+                    >
                       <option value="">—</option>
+                      {data.anneeApiex && !annees.includes(Number(data.anneeApiex)) && (
+                        <option value={data.anneeApiex}>{data.anneeApiex}</option>
+                      )}
                       {annees.map((a) => <option key={a} value={a}>{a}</option>)}
                     </select>
                   </Field>
@@ -1552,7 +1623,7 @@ export default function InscriptionPage() {
                           {departements.map((d) => <option key={d}>{d}</option>)}
                         </select>
                       </Field>
-                      <Field label="Commune" required>
+                      <Field label="Commune" required hint={data.entrepriseApiex && data.commune ? 'Proposée d’après l’APIEX : vérifiez-la.' : null}>
                         <select value={data.commune} disabled={!data.departement} onChange={(e) => patch({ commune: e.target.value })}>
                           <option value="">{data.departement ? '—' : "Choisissez d'abord le département"}</option>
                           {communesProposees.map((c) => <option key={c}>{c}</option>)}
@@ -1561,13 +1632,13 @@ export default function InscriptionPage() {
                       <Field label="Arrondissement" required>
                         <input value={data.arrondissement} onChange={(e) => patch({ arrondissement: e.target.value })} />
                       </Field>
-                      <Field label="Quartier / village" required>
+                      <Field label="Quartier / village" required hint={data.entrepriseApiex && data.quartier ? 'Repris du siège enregistré à l’APIEX : modifiable.' : null}>
                         <input value={data.quartier} onChange={(e) => patch({ quartier: e.target.value })} />
                       </Field>
                       <Field label="Carré / maison">
                         <input value={data.carreMaison} onChange={(e) => patch({ carreMaison: e.target.value })} />
                       </Field>
-                      <Field label="Références du lot">
+                      <Field label="Références du lot" hint={data.entrepriseApiex && data.lotReference ? 'Îlot repris de l’APIEX : modifiable.' : null}>
                         <input value={data.lotReference} onChange={(e) => patch({ lotReference: e.target.value })} />
                       </Field>
                     </div>
@@ -1675,31 +1746,28 @@ export default function InscriptionPage() {
 
                 <div className="npi-lookup">
                   <div className="npi-lookup__header">
-                    <span className="npi-lookup__title">Casier judiciaire du gérant — Ministère de la Justice</span>
+                    <span className="npi-lookup__title">Casier judiciaire — Ministère de la Justice</span>
                   </div>
                   <p className="npi-lookup__hint">
-                    Le casier judiciaire du gérant
-                    {data.gerantEstRepresentant === 'non' && data.gerantNom
-                      ? <> (<strong>{data.gerantPrenom} {data.gerantNom}</strong>)</>
-                      : data.gerantEstRepresentant === 'oui' ? ', ici le représentant légal,' : ''}
-                    {' '}est consulté directement auprès du Ministère de la Justice à partir de son NPI :
-                    vous n'avez aucun document à fournir.
+                    {data.gerantEstRepresentant === 'non'
+                      ? 'Les casiers judiciaires du représentant légal et du gérant sont consultés'
+                      : 'Le casier judiciaire du représentant légal, qui est aussi le gérant, est consulté'}
+                    {' '}directement auprès du Ministère de la Justice à partir du NPI : vous n'avez aucun
+                    document à fournir. Chaque casier absent est établi après le paiement de{' '}
+                    {formatMontant(montants?.tarifCasier ?? parametres?.tarifCasier)} au récapitulatif.
                   </p>
                   {casier.phase === 'loading' && (
                     <Status status={{ kind: 'loading', text: 'Consultation du casier judiciaire…' }} />
                   )}
-                  {casier.phase === 'done' && casier.valide && (
-                    <Status status={{
+                  {casier.phase === 'done' && (casier.liste?.length ? casier.liste : [{ role: 'gerant', ...casier }]).map((p) => (
+                    <Status key={p.role} status={p.valide ? {
                       kind: 'success',
-                      text: `✓ Un casier judiciaire du gérant en cours de validité est disponible${casier.dateExpiration ? ` (valable jusqu'au ${casier.dateExpiration})` : ''}. Il sera joint à votre dossier.`
-                    }} />
-                  )}
-                  {casier.phase === 'done' && !casier.valide && (
-                    <Status status={{
+                      text: `✓ Casier judiciaire ${titulaireCasier(p.role)} : en cours de validité${p.dateExpiration ? ` (jusqu'au ${p.dateExpiration})` : ''}, il sera joint à votre dossier.`
+                    } : {
                       kind: 'info',
-                      text: `Aucun casier judiciaire du gérant en cours de validité n'est disponible : il sera établi auprès du Ministère de la Justice après le paiement de ${formatMontant(montants?.fraisCasier)} au récapitulatif.`
+                      text: `Casier judiciaire ${titulaireCasier(p.role)} : aucun en cours de validité, il sera établi auprès du Ministère de la Justice après le paiement de ${formatMontant(montants?.tarifCasier)}.`
                     }} />
-                  )}
+                  ))}
                   {casier.phase === 'echec' && (
                     <>
                       <Status status={{ kind: 'error', text: casier.message }} />
@@ -1711,7 +1779,7 @@ export default function InscriptionPage() {
                   {casier.phase === 'sans-npi' && (
                     <div className="npi-lookup__row">
                       <button type="button" className="btn btn-ghost" onClick={reprendreVerificationNpi}>
-                        Reprendre la vérification de mon NPI
+                        Reprendre la vérification du NPI du représentant légal
                       </button>
                     </div>
                   )}
@@ -1756,10 +1824,12 @@ export default function InscriptionPage() {
                           : `Agence en ligne — ${data.siteWeb}`}
                       </dd>
                     </div>
-                    <div>
-                      <dt>Casier judiciaire du gérant</dt>
-                      <dd>{casier.valide ? 'Disponible au Ministère de la Justice' : 'À établir après paiement'}</dd>
-                    </div>
+                    {(casier.liste?.length ? casier.liste : [{ role: 'gerant', ...casier }]).map((p) => (
+                      <div key={p.role}>
+                        <dt>Casier judiciaire {titulaireCasier(p.role)}</dt>
+                        <dd>{p.valide ? 'Disponible au Ministère de la Justice' : 'À établir après paiement'}</dd>
+                      </div>
+                    ))}
                     <div>
                       <dt>Pièces jointes</dt>
                       <dd>{pieces.reduce((n, cle) => n + (data.uploads[cle] || []).length, 0)} fichier(s) pour {pieces.length} pièce(s)</dd>
@@ -1781,7 +1851,14 @@ export default function InscriptionPage() {
                     <dl className="recap__list">
                       <div><dt>Frais de dossier</dt><dd>{formatMontant(montants.fraisDossier)}</dd></div>
                       {montants.fraisCasier > 0 && (
-                        <div><dt>Établissement du casier judiciaire du gérant</dt><dd>{formatMontant(montants.fraisCasier)}</dd></div>
+                        <div>
+                          <dt>
+                            {(montants.casiersAEtablir?.length ?? 1) > 1
+                              ? `Établissement de ${montants.casiersAEtablir.length} casiers judiciaires (${montants.casiersAEtablir.length} × ${formatMontant(montants.tarifCasier)})`
+                              : 'Établissement du casier judiciaire'}
+                          </dt>
+                          <dd>{formatMontant(montants.fraisCasier)}</dd>
+                        </div>
                       )}
                       <div className="frais__total"><dt>Total</dt><dd>{formatMontant(montants.montant)}</dd></div>
                     </dl>

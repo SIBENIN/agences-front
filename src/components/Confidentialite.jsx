@@ -149,8 +149,8 @@ export default function Confidentialite() {
               les informations de l’entreprise sont retrouvées auprès de l’APIEX à partir de son RCCM ;
             </li>
             <li>
-              le casier judiciaire du gérant est consulté, et au besoin établi, auprès des services du
-              ministère de la Justice.
+              le casier judiciaire du représentant légal et, s’il est une autre personne, celui du
+              gérant sont consultés, et au besoin établis, auprès des services du ministère de la Justice.
             </li>
           </ul>
           <p>

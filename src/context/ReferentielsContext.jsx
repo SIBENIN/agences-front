@@ -19,7 +19,10 @@ const PARAMETRES_PAR_DEFAUT = {
   statut: null,
   dateOuverture: null,
   messageFermeture: 'Le recensement des agences de voyage est actuellement fermé.',
-  messageProgramme: ''
+  messageProgramme: '',
+  // Remplacés par les tarifs réglés au backoffice dès que l'API répond.
+  fraisDossier: 100000,
+  tarifCasier: 1900
 };
 
 /** `?preview=1` laisse consulter le formulaire même fermé (pratique, pas une sécurité). */
