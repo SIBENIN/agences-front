@@ -68,16 +68,21 @@ export const api = {
   },
 
   /**
-   * Entreprises rattachées au NPI vérifié (APIEX). La preuve de vérification
-   * du NPI est exigée : sans elle, l'API répond 403.
+   * Fiche de l'entreprise à l'APIEX, à partir de son RCCM → { entreprise }.
+   * 404 : RCCM inconnu de l'APIEX. La preuve de vérification du NPI du
+   * représentant est exigée : sans elle, l'API répond 403.
    */
-  apiexEntreprises(npi, verificationToken) {
-    return request('/public/apiex/entreprises', { method: 'POST', body: JSON.stringify({ npi, verificationToken }) });
+  apiexEntreprise(rccm, npi, verificationToken) {
+    return request('/public/apiex/entreprise', { method: 'POST', body: JSON.stringify({ rccm, npi, verificationToken }) });
   },
 
-  /** Casier judiciaire du représentant (CNCJ) et frais dus → { casier, montants, paiement } */
-  casierVerify(npi, verificationToken, force = false) {
-    return request('/public/casier/verify', { method: 'POST', body: JSON.stringify({ npi, verificationToken, force }) });
+  /**
+   * Casier judiciaire du gérant (CNCJ) et frais dus → { casier, montants, paiement }.
+   * `gerant` : { gerantNpi, gerantVerificationToken } quand le gérant n'est
+   * pas le représentant légal.
+   */
+  casierVerify(npi, verificationToken, gerant = {}, force = false) {
+    return request('/public/casier/verify', { method: 'POST', body: JSON.stringify({ npi, verificationToken, ...gerant, force }) });
   },
 
   /** Ouverture du paiement FedaPay des frais → checkout, ou { dejaRegle, paiement }. */

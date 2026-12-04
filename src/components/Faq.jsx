@@ -44,22 +44,22 @@ export const QUESTIONS_FREQUENTES = [
     id: 'npi',
     question: 'Pourquoi mon NPI est-il demandé ?',
     reponseTexte:
-      'L’identité du représentant légal est vérifiée auprès du Registre National des Personnes Physiques (ANIP) à partir de son NPI. Un code de confirmation est envoyé par SMS au numéro rattaché à ce NPI.',
-    reponse: <p>{'L’identité du représentant légal est vérifiée auprès du Registre National des Personnes Physiques (ANIP) à partir de son NPI. Un code de confirmation est envoyé par SMS au numéro rattaché à ce NPI.'}</p>
+      'L’identité du représentant légal est vérifiée auprès du Registre national des personnes physiques (ANIP) à partir de son NPI. Un code de confirmation est envoyé par SMS au numéro rattaché à ce NPI. Si le gérant de l’agence est une autre personne, son identité est vérifiée de la même façon, à partir de son propre NPI.',
+    reponse: <p>{'L’identité du représentant légal est vérifiée auprès du Registre national des personnes physiques (ANIP) à partir de son NPI. Un code de confirmation est envoyé par SMS au numéro rattaché à ce NPI. Si le gérant de l’agence est une autre personne, son identité est vérifiée de la même façon, à partir de son propre NPI.'}</p>
   },
   {
     id: 'pieces',
     question: 'Quelles pièces dois-je fournir ?',
     reponseTexte:
-      'Note descriptive de l’organisation de l’agence, plan de recrutement, attestation de non-faillite, statuts de la société (sauf au régime A), pièce d’identité, CV et attestations d’expérience du gérant. Le RCCM est repris de l’APIEX et le casier judiciaire est consulté auprès du Ministère de la Justice : vous n’avez pas à les fournir. Formats acceptés : PDF, JPG, PNG ou WEBP, 5 Mo maximum par fichier.',
-    reponse: <p>{'Note descriptive de l’organisation de l’agence, plan de recrutement, attestation de non-faillite, statuts de la société (sauf au régime A), pièce d’identité, CV et attestations d’expérience du gérant. Le RCCM est repris de l’APIEX et le casier judiciaire est consulté auprès du Ministère de la Justice : vous n’avez pas à les fournir. Formats acceptés : PDF, JPG, PNG ou WEBP, 5 Mo maximum par fichier.'}</p>
+      'Note descriptive de l’organisation de l’agence, plan de recrutement, attestation de non-faillite, statuts de la société (sauf au régime A), CV et attestations d’expérience du gérant. Vous n’avez à fournir ni la pièce d’identité du gérant (son identité est vérifiée auprès de l’ANIP), ni l’extrait RCCM (le numéro saisi est vérifié auprès de l’APIEX), ni le casier judiciaire du gérant (consulté auprès du Ministère de la Justice). Formats acceptés : PDF, JPG, PNG ou WEBP, 5 Mo maximum par fichier.',
+    reponse: <p>{'Note descriptive de l’organisation de l’agence, plan de recrutement, attestation de non-faillite, statuts de la société (sauf au régime A), CV et attestations d’expérience du gérant. Vous n’avez à fournir ni la pièce d’identité du gérant (son identité est vérifiée auprès de l’ANIP), ni l’extrait RCCM (le numéro saisi est vérifié auprès de l’APIEX), ni le casier judiciaire du gérant (consulté auprès du Ministère de la Justice). Formats acceptés : PDF, JPG, PNG ou WEBP, 5 Mo maximum par fichier.'}</p>
   },
   {
     id: 'frais',
     question: 'Combien coûte la demande ?',
     reponseTexte:
-      'Les frais de dossier sont de 100 000 FCFA, réglés en ligne au récapitulatif (Mobile Money ou carte bancaire). Si le Ministère de la Justice ne détient aucun casier judiciaire en cours de validité à votre nom, 1 900 FCFA s’ajoutent pour le faire établir.',
-    reponse: <p>{'Les frais de dossier sont de 100 000 FCFA, réglés en ligne au récapitulatif (Mobile Money ou carte bancaire). Si le Ministère de la Justice ne détient aucun casier judiciaire en cours de validité à votre nom, 1 900 FCFA s’ajoutent pour le faire établir.'}</p>
+      'Les frais de dossier sont de 100 000 FCFA, réglés en ligne au récapitulatif (Mobile Money ou carte bancaire). Si le Ministère de la Justice ne détient aucun casier judiciaire en cours de validité au nom du gérant, 1 900 FCFA s’ajoutent pour le faire établir.',
+    reponse: <p>{'Les frais de dossier sont de 100 000 FCFA, réglés en ligne au récapitulatif (Mobile Money ou carte bancaire). Si le Ministère de la Justice ne détient aucun casier judiciaire en cours de validité au nom du gérant, 1 900 FCFA s’ajoutent pour le faire établir.'}</p>
   },
   {
     id: 'apres-depot',
@@ -98,8 +98,8 @@ export const QUESTIONS_FREQUENTES = [
 
 /**
  * Données structurées `FAQPage` : elles donnent aux moteurs de recherche les
- * questions et leurs réponses, de sorte qu'un usager qui cherche « casier
- * judiciaire guide Bénin » tombe sur la bonne réponse plutôt que sur la page
+ * questions et leurs réponses, de sorte qu'un usager qui cherche « licence
+ * agence de voyage Bénin » tombe sur la bonne réponse plutôt que sur la page
  * d'accueil. Le script est retiré au démontage — sans quoi il resterait
  * attaché au document en revenant à l'accueil, qui n'est pas une FAQ.
  */

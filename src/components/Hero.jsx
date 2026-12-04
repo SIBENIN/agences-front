@@ -34,10 +34,11 @@ export default function Hero() {
             secteur et d'accompagner sa professionnalisation.
           </p>
           <p>
-            Agences billettistes, réceptives ou tour-opérateurs, physiques ou en ligne : déposez ici,
-            entièrement en ligne, la demande de licence de votre nouvelle agence. L'identité du
-            représentant légal est vérifiée auprès du RNPP, les pièces justificatives sont jointes au
-            dossier, et un numéro de suivi vous permet ensuite de consulter son avancement.
+            Agences billettistes, réceptives ou tour-opérateurs, physiques ou en ligne : déposez ici la
+            demande de licence de votre nouvelle agence, sans vous déplacer. L'identité du représentant
+            légal et celle du gérant sont vérifiées auprès du RNPP, l'entreprise est retrouvée à
+            l'APIEX à partir de son RCCM, et un numéro de suivi vous permet ensuite de consulter
+            l'avancement du dossier.
           </p>
         </div>
       </div>

@@ -27,10 +27,6 @@ export const PIECES = {
     titre: 'Attestation de non-faillite valide',
     aide: 'Attestation en cours de validité.'
   },
-  pieceIdGerant: {
-    titre: "Pièce d'identité du gérant",
-    aide: "Carte d'identité, passeport ou carte biométrique en cours de validité."
-  },
   cvGerant: {
     titre: 'Curriculum vitae du gérant',
     aide: ''
@@ -47,15 +43,17 @@ export const PIECES_MULTIPLES = ['experiencesGerant'];
 /** Plafond par défaut des attestations d'expérience, tant que l'API ne l'a pas donné. */
 export const EXPERIENCES_MAX_DEFAUT = 5;
 
-const PIECES_GERANT = ['pieceIdGerant', 'cvGerant', 'experiencesGerant'];
+const PIECES_GERANT = ['cvGerant', 'experiencesGerant'];
 
 /**
  * Pièces à téléverser (nouvelle agence), dans l'ordre d'affichage : note
  * descriptive, statuts (hors régime A), plan de recrutement, non-faillite,
- * puis les pièces du gérant.
+ * puis le CV et les attestations d'expérience du gérant.
  *
- * Ni RCCM (repris de l'APIEX), ni casier judiciaire (consulté ou établi
- * auprès du Ministère de la Justice) : ils ne se téléversent pas.
+ * Ne se téléversent pas : la pièce d'identité du gérant (son identité est
+ * vérifiée au RNPP à partir de son NPI), le RCCM (vérifié à l'APIEX) et le
+ * casier judiciaire du gérant (consulté ou établi auprès du Ministère de la
+ * Justice).
  */
 export function piecesRequises({ regime }) {
   return [

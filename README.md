@@ -11,17 +11,20 @@ npm run build            # dist/
 
 ## Parcours (5 étapes)
 
-1. **Représentant légal** — NPI vérifié au RNPP (code SMS), identité et photo préremplies ; email.
-2. **Informations sur l'agence** — entreprises rattachées au NPI retrouvées à l'APIEX
-   (une seule : remplie d'office ; plusieurs : liste de choix ; aucune : saisie), puis raison sociale, RCCM, IFU (vérification DGI), nom commercial, téléphone de l'agence,
+1. **Représentant légal et gérant** — NPI vérifié au RNPP (code SMS), identité et photo préremplies ; email.
+   Gérant : le représentant légal, ou une autre personne dont le NPI est vérifié de la même façon.
+2. **Informations sur l'agence** — RCCM saisi et recherché à l'APIEX (retrouvé : raison sociale,
+   IFU, forme juridique repris d'office ; inconnu ou service indisponible : raison sociale saisie),
+   IFU (vérification DGI s'il n'est pas fourni par l'APIEX), nom commercial, téléphone de l'agence,
    année de démarrage, catégorie, régime (+ précision si « Autres »).
 3. **Implantation** — physique (département → commune, arrondissement, quartier, carré, lot,
    indication géographique obligatoire, GPS facultatif avec « utiliser ma position ») ou en ligne (site obligatoire) ;
    adresse postale.
 4. **Pièces et casier judiciaire** — seules les pièces exigées s'affichent (`src/lib/pieces.js`,
-   même règle que l'API) ; le casier du représentant est consulté au Ministère de la Justice.
+   même règle que l'API ; plus de pièce d'identité du gérant, vérifiée au RNPP) ; le casier judiciaire
+   du gérant est consulté au Ministère de la Justice.
 5. **Engagement et envoi** — récapitulatif, engagements, puis paiement FedaPay des frais
-   (100 000 FCFA, + 1 900 FCFA si aucun casier valide) et dépôt automatique une fois payé.
+   (100 000 FCFA, + 1 900 FCFA si le gérant n'a aucun casier valide) et dépôt automatique une fois payé.
 
 Le brouillon (hors fichiers) est conservé dans le navigateur. Après l'envoi : numéro de
 suivi `AV-26-XXXXXXXX`, accusé de réception par email.

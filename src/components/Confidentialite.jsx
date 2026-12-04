@@ -85,17 +85,19 @@ export default function Confidentialite() {
           </p>
           <ul className="infos__liste">
             <li>
-              <strong>Identité</strong> : numéro personnel d’identification (NPI), nom, prénoms, date de
-              naissance, sexe, nationalité.
+              <strong>Identité</strong> du représentant légal et, s’il s’agit d’une autre personne, du
+              gérant : numéro personnel d’identification (NPI), nom, prénoms, date de naissance, sexe,
+              nationalité, photographie du registre.
             </li>
             <li>
               <strong>Coordonnées</strong> : adresse de résidence, numéro de téléphone, adresse
               électronique.
             </li>
             <li>
-              <strong>Agence de voyage</strong> : raison sociale, RCCM, nom commercial, téléphone,
-              année de démarrage, catégorie, régime, implantation (adresse, coordonnées GPS), site
-              internet, adresse postale et situation vis-à-vis de l’administration du tourisme.
+              <strong>Agence de voyage</strong> : raison sociale, RCCM, forme juridique, date
+              d’immatriculation et siège (repris de l’APIEX), nom commercial, téléphone, année de
+              démarrage, catégorie, régime, implantation (adresse, coordonnées GPS), site internet et
+              adresse postale.
             </li>
             <li>
               <strong>Situation fiscale</strong> : numéro d’identification fiscale unique (IFU) de
@@ -103,11 +105,11 @@ export default function Confidentialite() {
             </li>
             <li>
               <strong>Pièces justificatives</strong> : note descriptive, statuts, plan de recrutement,
-              attestation de non-faillite, et pour le gérant : pièce d’identité, curriculum vitae et
-              attestations d’expérience.
+              attestation de non-faillite, et pour le gérant : curriculum vitae et attestations
+              d’expérience.
             </li>
             <li>
-              <strong>Casier judiciaire</strong> du représentant légal : existence et validité d’un
+              <strong>Casier judiciaire</strong> du gérant : existence et validité d’un
               bulletin, et le bulletin lui-même, obtenus auprès du Ministère de la Justice.
             </li>
             <li>
@@ -144,11 +146,11 @@ export default function Confidentialite() {
               le numéro IFU est vérifié auprès des services fiscaux ;
             </li>
             <li>
-              les entreprises rattachées au NPI sont retrouvées auprès de l’APIEX ;
+              les informations de l’entreprise sont retrouvées auprès de l’APIEX à partir de son RCCM ;
             </li>
             <li>
-              le casier judiciaire est consulté, et au besoin établi, auprès des services du ministère
-              de la Justice.
+              le casier judiciaire du gérant est consulté, et au besoin établi, auprès des services du
+              ministère de la Justice.
             </li>
           </ul>
           <p>

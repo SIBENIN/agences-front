@@ -78,7 +78,7 @@ export default function SuiviPage({ numeroInitial = '' }) {
       window.history.replaceState(null, '', `/?suivi=${encodeURIComponent(reference)}`);
     } catch (err) {
       setErreur(err.status === 404
-        ? "Aucun dossier ne porte ce numéro. Vérifiez votre saisie : il figure dans le courriel reçu après le dépôt, sous la forme AV-26-0000AAAA."
+        ? "Aucun dossier ne porte ce numéro. Vérifiez votre saisie : il figure dans l’email reçu après le dépôt, sous la forme AV-26-0000AAAA."
         : (err.message || 'Le service est momentanément indisponible. Réessayez dans quelques instants.'));
     } finally {
       setChargement(false);
