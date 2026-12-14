@@ -696,6 +696,10 @@ export default function InscriptionPage() {
       if (err.status === 404) {
         setIfuVerifie(ifu);
         setIfuStatus({ kind: 'warning', text: err.message });
+      } else if (err.status === 503) {
+        // DGI indisponible : l'IFU est gardé et sera contrôlé par l'administration.
+        setIfuVerifie(ifu);
+        setIfuStatus({ kind: 'warning', text: 'Le service de la DGI est momentanément indisponible. Vous pouvez continuer : votre IFU sera vérifié par l’administration.' });
       } else {
         setIfuStatus({ kind: 'error', text: err.message });
       }
@@ -704,6 +708,9 @@ export default function InscriptionPage() {
     }
   }
 
+  // IFU donné par l'APIEX, donc verrouillé. Lu dans la fiche retrouvée et non
+  // dans `data.ifu`, qui porte aussi l'IFU que le demandeur est en train de saisir.
+  const ifuApiex = (data.entrepriseApiex && apiex.entreprise?.ifu) || '';
   const ifuAVerifier = data.ifu.trim() !== '' && data.ifu.trim() !== ifuVerifie;
 
   // --- Géolocalisation ------------------------------------------------------
@@ -1536,10 +1543,10 @@ export default function InscriptionPage() {
                   </span>
                 </fieldset>
 
-                {data.entrepriseApiex && data.ifu ? (
+                {ifuApiex ? (
                   <div className="form-grid">
                     <Field label="IFU de l'entreprise (fourni par l'APIEX)">
-                      <input value={data.ifu} disabled />
+                      <input value={ifuApiex} disabled />
                     </Field>
                   </div>
                 ) : (
@@ -1547,7 +1554,10 @@ export default function InscriptionPage() {
                   <div className="npi-lookup__header">
                     <span className="npi-lookup__title">IFU de l'entreprise (DGI)</span>
                   </div>
-                  <p className="npi-lookup__hint">Facultatif. Un IFU saisi doit être vérifié auprès de la DGI.</p>
+                  <p className="npi-lookup__hint">
+                    {data.entrepriseApiex ? "L'APIEX n'a pas transmis l'IFU de votre entreprise : saisissez-le. " : ''}
+                    Facultatif. Un IFU saisi doit être vérifié auprès de la DGI.
+                  </p>
                   <div className="npi-lookup__row">
                     <input
                       inputMode="numeric"
