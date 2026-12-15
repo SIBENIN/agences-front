@@ -56,6 +56,24 @@ function chargerCheckout() {
  *          est allé au bout : reste à demander le verdict à l'API.
  */
 export async function ouvrirPaiement(checkout) {
+  try {
+    return await ouvrirFenetre(checkout);
+  } catch (err) {
+    // Repli : la fenêtre intégrée n'a pas pu s'ouvrir (script bloqué par un
+    // bloqueur, une CSP ou le réseau). La page de paiement hébergée par
+    // FedaPay fait le même travail ; elle renvoie ensuite le navigateur sur
+    // le formulaire (`?id=…&status=…`), qui reprend la transaction gardée au
+    // brouillon et en redemande le verdict à l'API.
+    if (checkout.paymentUrl) {
+      console.warn('FedaPay : fenêtre intégrée indisponible, redirection vers la page de paiement.', err);
+      window.location.assign(checkout.paymentUrl);
+      return new Promise(() => {});
+    }
+    throw err;
+  }
+}
+
+async function ouvrirFenetre(checkout) {
   const FedaPay = await chargerCheckout();
 
   return new Promise((resolve, reject) => {

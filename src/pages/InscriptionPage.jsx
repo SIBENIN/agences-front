@@ -7,6 +7,9 @@ import { jetonRecaptcha, prechargerRecaptcha } from '../lib/recaptcha.js';
 import { ouvrirPaiement } from '../lib/fedapay.js';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import libellesPays from 'react-phone-number-input/locale/fr';
+// Drapeaux embarqués dans le bundle : par défaut, la bibliothèque les charge
+// depuis purecatamphetamine.github.io, que la CSP du site bloque (à raison).
+import drapeaux from 'react-phone-number-input/flags';
 import 'react-phone-number-input/style.css';
 
 /**
@@ -1433,13 +1436,17 @@ export default function InscriptionPage() {
                 </p>
                 <div className="npi-lookup">
                   <div className="npi-lookup__header">
-                    <span className="npi-lookup__title">Recherche de l'entreprise à l'APIEX</span>
+                    <span className="npi-lookup__title">
+                      Numéro RCCM de l'entreprise <span className="form-field__required" aria-hidden="true">*</span>
+                    </span>
                   </div>
                   <div className="npi-lookup__row">
                     <input
                       placeholder="RCCM — ex. RB/COT/24 B 12345"
                       autoComplete="off"
                       aria-label="Numéro RCCM de l'entreprise"
+                      required
+                      aria-required="true"
                       aria-invalid={manque('rccmRecherche') || apiex.phase === 'invalide' ? 'true' : undefined}
                       value={data.rccm}
                       disabled={apiex.phase === 'loading'}
@@ -1491,6 +1498,10 @@ export default function InscriptionPage() {
                     </>
                   )}
 
+                  {manque('rccm') && apiex.phase === 'idle' && (
+                    <span className="field-hint">Le numéro RCCM est obligatoire pour continuer.</span>
+                  )}
+
                   {manque('rccmRecherche') && apiex.phase === 'idle' && (
                     <span className="field-hint">Recherchez ce RCCM à l'APIEX pour continuer.</span>
                   )}
@@ -1526,6 +1537,7 @@ export default function InscriptionPage() {
                       {/* Indicatif choisi par drapeau (Bénin par défaut) ; la
                           valeur est gardée au format international (+229…). */}
                       <PhoneInput
+                        flags={drapeaux}
                         international
                         countryCallingCodeEditable={false}
                         defaultCountry="BJ"
