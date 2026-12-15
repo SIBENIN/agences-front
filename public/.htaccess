@@ -77,7 +77,7 @@
   # de préférence : ajouter la source précise que FedaPay réclame, ou renommer
   # temporairement cet en-tête en `Content-Security-Policy-Report-Only` — jamais
   # ajouter `'unsafe-inline'` à `script-src`, qui rendrait la directive inutile.
-  Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.fedapay.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api-agences.amazone.bj https://*.fedapay.com https://www.google.com; frame-src https://*.fedapay.com https://www.google.com; upgrade-insecure-requests"
+  Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.fedapay.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api-agences.benintourisme.bj https://api-agences.amazone.bj https://*.fedapay.com https://www.google.com; frame-src https://*.fedapay.com https://www.google.com; upgrade-insecure-requests"
 
   # Apache annonce sa version et celle de PHP (T-04). ServerTokens ne se règle
   # qu'au niveau du serveur, mais l'en-tête de PHP, lui, part d'ici.

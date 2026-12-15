@@ -17,7 +17,7 @@ export const INSTITUTION = {
   // et adresse de contact du dispositif (reprise par le pied de page et la FAQ).
   site: 'agences.benintourisme.bj',
 
-  email: 'contact@benintourisme.bj',
+  email: 'contact.agences@benintourisme.bj',
 
   /** L'éditeur du site, tel qu'il doit être nommé dans les mentions légales. */
   editeur: 'Agence Béninoise pour le Développement du Tourisme (Bénin Tourisme)',
