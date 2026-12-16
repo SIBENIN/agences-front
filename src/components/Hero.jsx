@@ -29,17 +29,15 @@ export default function Hero() {
         </h1>
         <div className="hero__description hero-anim hero-anim-2">
           <p>
-            Le ministère du Tourisme et du Commerce extérieur recense les agences de voyage et de
-            tourisme exerçant au Bénin, afin de constituer le répertoire officiel des opérateurs du
-            secteur et d'accompagner sa professionnalisation.
+            Vous organisez ou vendez des voyages, des circuits ou des séjours au Bénin, en agence ou en
+            ligne ? La licence est obligatoire.
           </p>
           <p>
-            Agences billettistes, réceptives ou tour-opérateurs, physiques ou en ligne : déposez ici la
-            demande de licence de votre nouvelle agence, sans vous déplacer. L'identité du représentant
-            légal et celle du gérant sont vérifiées auprès du RNPP, l'entreprise est retrouvée à
-            l'APIEX à partir de son RCCM, et un numéro de suivi vous permet ensuite de consulter
-            l'avancement du dossier.
+            Agences billettistes, réceptives, tour-opérateurs ou conciergeries : faites votre demande
+            entièrement en ligne. Vous joignez vos pièces justificatives et vous recevez un numéro de
+            suivi pour connaître l'avancement de votre dossier.
           </p>
+          <p>Régularisez votre situation avant le 31 décembre 2026.</p>
         </div>
       </div>
     </section>
